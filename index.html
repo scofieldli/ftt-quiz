@@ -189,6 +189,7 @@ function renderQuiz(){
         <button class="btn ghost" id="btnPrev" ${n===0?"disabled":""}>上一题</button>
         <div class="row">
           <button class="btn ghost" id="btnBack">返回首页</button>
+          <button class="btn ghost" id="btnSubmitQ" title="不答完也可以交卷">提前交卷</button>
           <button class="btn" id="btnNext">${n===total-1?"交卷":"下一题"}</button>
         </div>
       </div>
@@ -197,6 +198,7 @@ function renderQuiz(){
   $("#btnPrev").onclick=()=>{ if(S.idx>0){S.idx--; saveCur(); renderQuiz();} };
   $("#btnBack").onclick=()=>{ saveCur(); renderHome(); };
   $("#btnNext").onclick=()=>{ if(S.idx<total-1){S.idx++; saveCur(); renderQuiz();} else submitPaper(); };
+  const bsq = $("#btnSubmitQ"); if(bsq) bsq.onclick=()=>submitPaper();
   const rv = $("#btnReveal"); if(rv) rv.onclick=()=>{ S.revealed[S.idx]=true; saveCur(); renderQuiz(); };
 }
 function pick(k){
@@ -208,7 +210,7 @@ function submitPaper(){
   const p = paper(S.paperId);
   const unanswered = S.order.filter((_,i)=>S.answers[i]==null).length;
   if (unanswered>0 && !confirm(`还有 ${unanswered} 题未作答，确认交卷？`)) return;
-  S.submitted = true; saveCur(); renderResult();
+  S.submitted = true; S.unanswered = unanswered; saveCur(); renderResult();
 }
 function renderResult(){
   $("#home").classList.add("hide"); $("#quiz").classList.add("hide"); const el=$("#result"); el.classList.remove("hide");
@@ -219,7 +221,7 @@ function renderResult(){
   let html = `<div class="card">
     <div class="qhead"><span>${esc(p.title)} · 结果</span></div>
     <div class="scoreBig">${correct} / ${total} <span class="muted" style="font-size:18px">（${pct}%）</span></div>
-    <div class="sub">错 ${wrongList.length} 题${wrongList.length?`，建议"只练错题"再来一遍`:""}。</div>
+    <div class="sub">错 ${wrongList.length} 题${S.unanswered?`（含未作答 ${S.unanswered} 题）`:""}${wrongList.length?`，建议"只练错题"再来一遍`:""}。</div>
     <div class="row" style="margin-top:12px">
       <button class="btn" id="btnAgain">重新做本套</button>
       ${wrongList.length?`<button class="btn red" id="btnWrong">只练错题 (${wrongList.length})</button>`:""}
