@@ -82,6 +82,7 @@ const DATA = {"papers": [{"id": "Paper1", "title": "Paper 1", "questions": [{"q"
 const KEY = "cdc_quiz_v1";
 const L = ["A","B","C","D"];
 let S = { view:"home", paperId:null, mode:"practice", onlyWrong:false, idx:0, answers:{}, revealed:{}, submitted:false, order:[] };
+let submitArm = false, submitTimer = null;
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)||"{}")||{}; } catch(e) { saved = {}; }
 const $ = (s) => document.querySelector(s);
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
@@ -159,7 +160,7 @@ function renderHome(){
 
 function curQ(){ const p = paper(S.paperId); return p.questions[S.order[S.idx]]; }
 function renderQuiz(){
-  S.view="quiz"; $("#home").classList.add("hide"); $("#result").classList.add("hide"); const el = $("#quiz"); el.classList.remove("hide");
+  S.view="quiz"; submitArm = false; clearTimeout(submitTimer); $("#home").classList.add("hide"); $("#result").classList.add("hide"); const el = $("#quiz"); el.classList.remove("hide");
   const p = paper(S.paperId); const q = curQ(); const n = S.idx, total = S.order.length;
   const ans = S.answers[n]; const revealed = !!S.revealed[n];
   const showFb = S.mode==="practice" && revealed;
@@ -197,8 +198,8 @@ function renderQuiz(){
   el.querySelectorAll(".opt").forEach(o=>o.onclick=()=>{ if(S.mode==="practice" && revealed) return; pick(Number(o.dataset.k)); });
   $("#btnPrev").onclick=()=>{ if(S.idx>0){S.idx--; saveCur(); renderQuiz();} };
   $("#btnBack").onclick=()=>{ saveCur(); renderHome(); };
-  $("#btnNext").onclick=()=>{ if(S.idx<total-1){S.idx++; saveCur(); renderQuiz();} else submitPaper(); };
-  const bsq = $("#btnSubmitQ"); if(bsq) bsq.onclick=()=>submitPaper();
+  $("#btnNext").onclick=()=>{ if(S.idx<total-1){S.idx++; saveCur(); renderQuiz();} else requestSubmit(); };
+  const bsq = $("#btnSubmitQ"); if(bsq) bsq.onclick=()=>requestSubmit();
   const rv = $("#btnReveal"); if(rv) rv.onclick=()=>{ S.revealed[S.idx]=true; saveCur(); renderQuiz(); };
 }
 function pick(k){
@@ -206,10 +207,18 @@ function pick(k){
   if (S.mode==="practice") S.revealed[n]=true;
   saveCur(); renderQuiz();
 }
-function submitPaper(){
-  const p = paper(S.paperId);
+function requestSubmit(){
   const unanswered = S.order.filter((_,i)=>S.answers[i]==null).length;
-  if (unanswered>0 && !confirm(`还有 ${unanswered} 题未作答，确认交卷？`)) return;
+  if (unanswered === 0 || submitArm) { submitPaper(); return; }
+  submitArm = true;
+  const b = $("#btnSubmitQ"); if (b) b.textContent = "再点一次确认交卷";
+  toast(`还有 ${unanswered} 题未作答，4 秒内再点一次即可交卷`);
+  clearTimeout(submitTimer);
+  submitTimer = setTimeout(()=>{ submitArm = false; const bb = $("#btnSubmitQ"); if (bb) bb.textContent = "提前交卷"; }, 4000);
+}
+function submitPaper(){
+  const unanswered = S.order.filter((_,i)=>S.answers[i]==null).length;
+  submitArm = false; clearTimeout(submitTimer);
   S.submitted = true; S.unanswered = unanswered; saveCur(); renderResult();
 }
 function renderResult(){
